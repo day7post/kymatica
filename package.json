@@ -1,0 +1,17 @@
+{
+  "name": "kymatica",
+  "version": "1.0.0",
+  "description": "Real-Time Programmable 2D Wavefield Computer, Inverse Metamaterial Synthesizer & WaveDSL Optical-Acoustic Studio (WebGL2 + WebAudio + Zero Dependencies)",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --no-warnings --test tests/*.test.ts",
+    "bench": "node --no-warnings scripts/benchmark.ts",
+    "audit:invariants": "node --no-warnings scripts/verify-invariants.ts",
+    "build": "node --no-warnings scripts/build.ts",
+    "verify": "npm test && npm run audit:invariants && npm run bench && npm run build"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  }
+}

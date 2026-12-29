@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kymatica 澜镜 — 二维可编程波动计算机与逆向超构光学台</title>
+  <meta name="description" content="基于 9 点各向同性波动 PDE、WebGL2 纹影/焦散光学着色、WebAudio 双声道干涉探针、WaveDSL 编译器与物理闭环逆向超构透镜造镜器的零依赖交互实验室。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="brand-text">
+        <h1>Kymatica 澜镜</h1>
+        <p>可编程波动计算机与逆向超构光学台</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="preset-picker">
+        <span class="sr-only">选择实验电路预设</span>
+        <select id="preset-select" aria-label="实验电路预设"></select>
+      </label>
+
+      <div class="transport-group" role="group" aria-label="仿真运行控制">
+        <button id="btn-play" type="button" class="btn">暂停</button>
+        <button id="btn-step" type="button" class="btn">单步</button>
+        <button id="btn-clear-waves" type="button" class="btn">清空波场</button>
+        <button id="btn-audio" type="button" class="btn">声场监听：关</button>
+        <button id="btn-share" type="button" class="btn btn-primary">复制电路链接</button>
+        <a href="https://github.com/day7post/kymatica" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">GitHub 源码</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <section class="stage-column" aria-label="实时二维波动光学台">
+      <div class="viewport-frame">
+        <canvas id="wave-canvas"></canvas>
+        <canvas id="overlay-canvas" aria-label="光学实验台交互画布：点击激波、绘制透镜与反射镜、拖动探针 P1 与 P2"></canvas>
+      </div>
+      <footer class="stage-footer">
+        <div id="telemetry-bar" class="telemetry">256×256 9-pt PDE  |  CFL 0.76 &lt; 0.866  |  初始化中...</div>
+        <div class="stage-hint">提示：直接在光台上点击激起波包，或拖动探针 P1 / P2 测量任意位置干涉强度</div>
+      </footer>
+    </section>
+
+    <aside class="rack-column" aria-label="光学仪器控制机架">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>光路成像与交互工具</h2>
+          <div class="view-Modes" role="group" aria-label="光学成像模式">
+            <button type="button" class="chip active" data-view="wave" aria-pressed="true">相干波前</button>
+            <button type="button" class="chip" data-view="caustic" aria-pressed="false">激光焦散</button>
+            <button type="button" class="chip" data-view="schlieren" aria-pressed="false">纹影梯度</button>
+          </div>
+        </div>
+
+        <div class="tool-grid" role="group" aria-label="画布绘制工具">
+          <button type="button" class="tool-btn active" data-tool="ripple" aria-pressed="true">1 激波 / 拖探针</button>
+          <button type="button" class="tool-btn" data-tool="glass" aria-pressed="false">2 涂抹介质玻璃</button>
+          <button type="button" class="tool-btn" data-tool="lens" aria-pressed="false">3 放置双凸透镜</button>
+          <button type="button" class="tool-btn" data-tool="wall" aria-pressed="false">4 拉出全反射镜</button>
+          <button type="button" class="tool-btn" data-tool="absorber" aria-pressed="false">5 涂抹吸波海绵</button>
+          <button type="button" class="tool-btn" data-tool="erase" aria-pressed="false">6 刻蚀狭缝擦除</button>
+        </div>
+
+        <div class="sliders">
+          <label class="slider-row">
+            <span>折射率 n</span>
+            <input id="param-ior" type="range" min="1.15" max="2.50" step="0.01" value="1.72" />
+            <output id="param-ior-val">1.72</output>
+          </label>
+          <label class="slider-row">
+            <span>波源频率 f</span>
+            <input id="param-freq" type="range" min="0.055" max="0.185" step="0.005" value="0.115" />
+            <output id="param-freq-val">0.115</output>
+          </label>
+          <label class="slider-row">
+            <span>笔刷半径</span>
+            <input id="param-brush" type="range" min="3" max="24" step="1" value="8" />
+            <output id="param-brush-val">8 px</output>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>双通道干涉探针示波器</h2>
+          <div class="probe-metrics">
+            <span class="metric-p1">P1 <strong id="p1-rms">0.000</strong></span>
+            <span class="metric-p2">P2 <strong id="p2-rms">0.000</strong></span>
+            <span class="metric-db" id="p-contrast">+0.0 dB</span>
+          </div>
+        </div>
+        <canvas id="scope-canvas" class="scope-canvas"></canvas>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>物理闭环逆向超构造镜</h2>
+        </div>
+        <p class="panel-note">将探针 P1（或 P1+P2）拖到光台右侧任意目标点，由全波 PDE 自动演化 16 单元平面超材料相控阵：</p>
+        <div class="inv-actions">
+          <button id="btn-inv-single" type="button" class="btn btn-primary">逆向造镜聚焦 P1</button>
+          <button id="btn-inv-dual" type="button" class="btn">演化 P1+P2 双焦分束器</button>
+        </div>
+        <div class="inv-telemetry">
+          <span id="inv-readout">待命：点击上方按钮执行惠更斯相位共轭 + PDE 坐标上升优化</span>
+          <canvas id="spark-canvas" class="spark-canvas"></canvas>
+        </div>
+      </section>
+
+      <section class="panel panel-grow">
+        <div class="panel-head">
+          <h2>WaveDSL 实时光学电路源码</h2>
+          <button id="btn-compile" type="button" class="btn btn-small">编译运行 (Ctrl+Enter)</button>
+        </div>
+        <textarea id="dsl-editor" class="dsl-editor" spellcheck="false" aria-label="WaveDSL 电路源码编辑器"></textarea>
+        <div id="dsl-status" class="dsl-status">就绪</div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./dist/ui/app.js"></script>
+</body>
+</html>
